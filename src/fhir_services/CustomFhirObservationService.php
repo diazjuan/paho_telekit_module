@@ -80,10 +80,7 @@ class CustomFhirObservationService extends FhirObservationVitalsService
                 if($componentCode->getText() == 'Perfusion index') {
                     $valueQuantity = new FHIRQuantity($component->getValueQuantity());
                     $text = "Perfusion index: \n";
-                    $text .= "Value: " . $valueQuantity->getValue() . "\n";
-                    $text .= "Unit: " . $valueQuantity->getUnit() . "\n";
-                    $text .= "Code: " . $componentCoding->getCode() . "\n";
-                    $text .= "System: " . $componentCoding->getSystem() . "\n";
+                    $text .= "Value: " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
                     $openemrObservation['note'] .= $text . "\n";
                 }
             }
@@ -107,11 +104,8 @@ class CustomFhirObservationService extends FhirObservationVitalsService
                 }
                 if($componentCoding->getCode() == '8478-0') {
                     $valueQuantity = new FHIRQuantity($component->getValueQuantity());
-                    $text = "Mean arterial pressure: \n";
-                    $text .= "Value: " . $valueQuantity->getValue(). "\n";
-                    $text .= "Unit: " . $valueQuantity->getUnit() . "\n";
-                    $text .= "Code: " . $componentCoding->getCode() . "\n";
-                    $text .= "System: " . $componentCoding->getSystem() . "\n";
+                    $text = "Mean arterial pressure(".$componentCoding->getCode()."): \n";
+                    $text .= "Value: " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
                     $openemrObservation['note'] .= $text . "\n";
                 }
             }
@@ -119,11 +113,11 @@ class CustomFhirObservationService extends FhirObservationVitalsService
         else if ($coding->getCode() == '8310-5') {
             $valueQuantity = new FHIRQuantity($fhirResource->getValueQuantity());
             if ($valueQuantity->getUnit() == 'Cel') {
-                $openemrObservation['temperature'] = round(((float)$valueQuantity->getValue() - 32) * 5.0/9.0, 2);
+                $openemrObservation['temperature'] = round(((float)$valueQuantity->getValue() *1.8) + 32, 2);
             } else if ($valueQuantity->getUnit() == '[degF]') {
                 $openemrObservation['temperature'] = (float)$valueQuantity->getValue();
             }
-            $openemrObservation['temp_method'] = "Axillary";
+            //$openemrObservation['temp_method'] = "Axillary";
         }
         else if($coding->getCode() == '11524-6') {
             foreach($fhirResource->getComponent() as $component) {
@@ -132,11 +126,8 @@ class CustomFhirObservationService extends FhirObservationVitalsService
                 $componentCoding = new FHIRCoding($componentCode->getCoding()[0]);
                 if($componentCoding->getCode() == '8867-4') {
                     $valueQuantity = new FHIRQuantity($component->getValueQuantity());
-                    $text = "EKG study(Heart rate): \n";
-                    $text .= "Value: " . $valueQuantity->getValue(). "\n";
-                    $text .= "Unit: " . $valueQuantity->getUnit() . "\n";
-                    $text .= "Code: " . $componentCoding->getCode() . "\n";
-                    $text .= "System: " . $componentCoding->getSystem() . "\n";
+                    $text = "EKG study(Heart rate ".$componentCoding->getCode()."): \n";
+                    $text .= "Value: " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
                     $openemrObservation['note'] .= $text . "\n";
                 }
             }
@@ -144,53 +135,6 @@ class CustomFhirObservationService extends FhirObservationVitalsService
         if (isset($openemrObservation['date'])) {
             $openemrObservation['date'] = date('Y-m-d H:i:s', strtotime($fhirResource->getEffectiveDateTime()));
         }
-
-        // $validator->optional('temp_method')->lengthBetween(1, 255);
-        // $validator->optional('note')->lengthBetween(1, 255);
-        // $validator->optional('BMI_status')->lengthBetween(1, 255);
-        // $validator->optional('bps')->numeric();
-        // $validator->optional('bpd')->numeric();
-        // $validator->optional('weight')->numeric();
-        // $validator->optional('height')->numeric();
-        // $validator->optional('temperature')->numeric();
-        // $validator->optional('pulse')->numeric();
-        // $validator->optional('respiration')->numeric();
-        // $validator->optional('BMI')->numeric();
-        // $validator->optional('waist_circ')->numeric();
-        // $validator->optional('head_circ')->numeric();
-        // $validator->optional('oxygen_saturation')->numeric();
-        // $encounterData = [
-        //     'date' => $date,
-        //     'onset_date' => $onset_date,
-        //     'sensitivity' => $sensitivity,
-        //     'pc_catid' => $pc_catid,
-        //     'facility_id' => $facility_id,
-        //     'facility' => $facility,
-        //     'billing_facility' => $billing_facility,
-        //     'reason' => $reason,
-        //     'referral_source' => $referral_source,
-        //     'class_code' => $class_code,
-        //     'pos_code' => $pos_code,
-        //     'in_collection' => $in_collection,
-        //     'provider_id' => $provider_id,
-        //     'referring_provider_id' => $referring_provider_id,
-        //     'ordering_provider_id' => $ordering_provider_id,
-        //     'discharge_disposition' => $discharge_disposition,
-        //     'external_id' => $external_id,
-        //     'encounter_type_code' => $encounter_type_code,
-        //     'encounter_type_description' => $encounter_type_description,
-        //     'pid' => $pid,
-        //     'parent_encounter_id' => $parent_enc_id,
-        //     'user' => $_SESSION['authUser'],
-        //     'group' => $_SESSION['authProvider'],
-        // ];
-        // $result = $encounterService->insertEncounter($puuid, $encounterData);
-        // if (!$result->isValid()) {
-        //     // Handle errors
-        //     die("Error creating encounter: " . var_export($result->getValidationMessages(), true));
-        // }
-        // $encounter = $result->getData()[0]['eid'];
-        // $serviceResult = $this->encounterService->insertVital($pid, $encounter, $data);
         return $openemrObservation;
     }
     public function createEncounterAndInsertObservation(string $pid, string $puuid, array $data, $authUser, $authProvider) : array{

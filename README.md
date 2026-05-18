@@ -17,7 +17,19 @@ GPL Ver archivo LICENSE.
 - **Juan Francisco Añasco** - [jfanasco@cens.cl](mailto:jfanasco@cens.cl)
 
 
-tablas
+## Infomración para el desarrollo
+
+### Requerimientos
+
+* editar el archivo: /home/jano/Projects/PAIO/v8/openemr/src/Services/VitalsCalculatedService.php
+* Comentar dos lineas del metodo 'saveCalculationRecord' para evitar problemas con variables de usuarios(revisar para proponer cambio a OpenEMR)
+
+```php
+        //$record['created_by'] ??= $this->getCurrentUserId();
+        //$record['updated_by'] = $this->getCurrentUserId();
+```
+
+### Tablas Relacionadas del OpenEMR
 
 form
 form->encounter->form_encounter

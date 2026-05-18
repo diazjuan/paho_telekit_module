@@ -50,13 +50,13 @@ class GlobalConfig
     public function isConfigured()
     {
         //$keys = [self::CONFIG_OPTION_SERVER_IPSVIWER_URL, self::CONFIG_OPTION_SERVER_PATIENT_APIKEY];
-        // $keys = [self::CONFIG_OPTION_SERVER_IPSVIWER_URL];
-        // foreach ($keys as $key) {
-        //     $value = $this->getGlobalSetting($key);
-        //     if (empty($value)) {
-        //         return false;
-        //     }
-        // }
+        $keys = [self::CONFIG_ENABLE_FHIR_API];
+        foreach ($keys as $key) {
+            $value = $this->getGlobalSetting($key);
+            if (empty($value)) {
+                return false;
+            }
+        }
         return true;
     }
 
@@ -116,18 +116,18 @@ class GlobalConfig
             //     ,'type' => GlobalSetting::DATA_TYPE_ENCRYPTED
             //     ,'default' => ''
             // ]
-            // self::CONFIG_OVERRIDE_TEMPLATES => [
+            // ,self::CONFIG_OVERRIDE_TEMPLATES => [
             //     'title' => 'Enable overriding twig files'
             //     ,'description' => 'Shows example of overriding a twig file'
             //     ,'type' => GlobalSetting::DATA_TYPE_BOOL
             //     ,'default' => true
             // ]
-            // ,self::CONFIG_ENABLE_MENU => [
-            //     'title' => 'PC303 Module add module menu item'
-            //     ,'description' => 'Adding a menu item to the system (requires logging out and logging in again)'
-            //     ,'type' => GlobalSetting::DATA_TYPE_BOOL
-            //     ,'default' => true
-            // ]
+            // self::CONFIG_ENABLE_MENU => [
+            //         'title' => 'PC303 Module add module menu item'
+            //         ,'description' => 'Adding a menu item to the system (requires logging out and logging in again)'
+            //         ,'type' => GlobalSetting::DATA_TYPE_BOOL
+            //         ,'default' => true
+            //     ]
             // ,self::CONFIG_ENABLE_BODY_FOOTER => [
             //     'title' => 'Skeleton Module Enable Body Footer example.'
             //     ,'description' => 'Shows example of adding a menu item to the system (requires logging out and logging in again)'

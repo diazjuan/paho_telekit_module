@@ -224,9 +224,11 @@ class PC303Controller
         $entryObject = new FHIRBundleEntry($bundleEntries[1]);
         $firstObservation = new FHIRObservation($entryObject->resource);
         $patientReference = new FHIRReference($firstObservation->getSubject());
-        $puuid = preg_split("/\//", (string)$patientReference->getReference())[1];
-        $patientRecord = $this->patientService->getOne($puuid);
+        $pubid = preg_split("/\//", (string)$patientReference->getReference())[1];
+        //$patientRecord = $this->patientService->getOne($puuid);
+        $patientRecord = $this->patientService->search(['pubpid' => $pubid]);
         $pid = $patientRecord->getData()[0]['id'];
+        $puuid = $patientRecord->getData()[0]['uuid'];
         $session = $request->getSession();
         $session->get('authUser');
         $authUser = $session->get('authUser');

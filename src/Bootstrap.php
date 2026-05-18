@@ -30,7 +30,6 @@ use OpenEMR\Events\RestApiExtend\RestApiScopeEvent;
 use OpenEMR\Services\Globals\GlobalSetting;
 use OpenEMR\Menu\MenuEvent;
 use OpenEMR\Events\RestApiExtend\RestApiCreateEvent;
-use OpenEMR\Modules\ModulePC303\fhir_services\CustomFhirDeviceService;
 use OpenEMR\Modules\ModulePC303\fhir_services\CustomFhirObservationService;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
