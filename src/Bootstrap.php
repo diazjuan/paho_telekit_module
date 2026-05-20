@@ -209,7 +209,7 @@ class Bootstrap
         $menuItem->label = xlt("PC303 Module");
         // TODO: pull the install location into a constant into the codebase so if OpenEMR changes this location it
         // doesn't break any modules.
-        $menuItem->url = "/interface/modules/custom_modules/oe-module-pc303/public/index.php";
+        //$menuItem->url = "/interface/modules/custom_modules/oe-module-pc303/public/index.php";
         $menuItem->children = [];
 
         /**
