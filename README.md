@@ -4,7 +4,7 @@ Este módulo extiende OpenEMR con funcionalidades específicas para la implement
 
 ## Descripción
 
-El módulo PC303 proporciona integraciones y utilidades necesarias en entornos que usan la solución PC303. Incluye mecanismos para guardar información de signos vitales.
+El módulo PC303 proporciona integraciones y utilidades necesarias en entornos que usan la solución PC303. Incluye mecanismos para guardar información de signos vitales implementando el procesamiento de un Bundle del tipo `transaction` con recursos FHIR R4 relacionados a signos vitales, utilizando la clase `EncounterService`, `VitalsService` y `VitalsCalculatedService` del proyecto OpenEMR.
 
 ## Requisitos
 
