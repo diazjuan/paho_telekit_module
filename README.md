@@ -17,6 +17,7 @@ El módulo PC303 proporciona integraciones y utilidades necesarias en entornos q
 1. Copiar la carpeta del módulo a `interface/modules/custom_modules/oe-module-pc303` (ya está incluida en este repositorio).
 2. En el panel de administración de OpenEMR, ir a `Modules` → `Manage Modules` y activar `Module PC303 v1.0.0`.
 3. Verificar permisos de archivos y que el servidor web pueda escribir en el directorio de logs.
+4. Habilitar "Enable FHIR API Extension" en la configuración del módulo para permitir el procesamiento de recursos FHIR relacionados a signos vitales.
 
 ## Configuración
 
