@@ -29,7 +29,7 @@ Si necesita cambiar la ubicación de logs o parámetros, edite la configuración
 
 ## Notas de desarrollo
 
-- Los desarrolladores que trabajen con este módulo deben revisar `src/Services/VitalsCalculatedService.php` del proyecto OpenEMR cuando realicen pruebas locales.
+- Los desarrolladores que trabajen con este módulo deben revisar `src/Services/VitalsCalculatedService.php` del proyecto OpenEMR cuando realicen pruebas locales/reales.
 - Nota temporal (uso interno): en entornos donde las variables de usuario causan conflicto, se sugirió comentar las siguientes dos líneas en `saveCalculationRecord` durante pruebas, ya que se sospecha que el problema radica en la obtención del ID del usuario actual, lo que impide guardar los registros de signos vitales. Esto es solo para pruebas locales y no debe considerarse una solución definitiva. Se planea proponer un cambio upstream en OpenEMR si se confirma el problema.:
 
 ```php
@@ -45,6 +45,25 @@ Esto es una medida temporal para entornos específicos y no debe considerarse un
 - `form`
 - `form_encounter`
 - `form_vitals`
+
+## Creación de clientes OAuth2 para pruebas
+
+* Se debe crear en **Admin->System->API Clients->Register New App**
+* El cliente a crear debe tener los siguientes scopes:
+  * openid
+  * profile
+  * offline_access
+  * api:oemr
+  * api:fhir
+  * fhirUser
+  * launch
+  * user/Observation.crs
+  * user/Patient.rs
+  * user/Device.crs
+* redirect_uri: `com.example.prototype:/oauth2redirect` 
+* json Web Key Set: []
+
+
 
 ## Contribuciones
 

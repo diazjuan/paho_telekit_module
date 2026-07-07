@@ -79,8 +79,7 @@ class CustomFhirObservationService extends FhirObservationVitalsService
                 }
                 if($componentCode->getText() == 'Perfusion index') {
                     $valueQuantity = new FHIRQuantity($component->getValueQuantity());
-                    $text = "Perfusion index: \n";
-                    $text .= "Value: " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
+                    $text = "Perfusion index: " . round((float)$valueQuantity->getValue(), 2) . " " . $valueQuantity->getUnit()."\n";
                     $openemrObservation['note'] .= $text . "\n";
                 }
             }
@@ -104,8 +103,7 @@ class CustomFhirObservationService extends FhirObservationVitalsService
                 }
                 if($componentCoding->getCode() == '8478-0') {
                     $valueQuantity = new FHIRQuantity($component->getValueQuantity());
-                    $text = "Mean arterial pressure(".$componentCoding->getCode()."): \n";
-                    $text .= "Value: " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
+                    $text = "Mean arterial pressure(".$componentCoding->getCode()."): " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
                     $openemrObservation['note'] .= $text . "\n";
                 }
             }
@@ -126,11 +124,15 @@ class CustomFhirObservationService extends FhirObservationVitalsService
                 $componentCoding = new FHIRCoding($componentCode->getCoding()[0]);
                 if($componentCoding->getCode() == '8867-4') {
                     $valueQuantity = new FHIRQuantity($component->getValueQuantity());
-                    $text = "EKG study(Heart rate ".$componentCoding->getCode()."): \n";
-                    $text .= "Value: " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
+                    $text = "EKG study(Heart rate ".$componentCoding->getCode()."): " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
                     $openemrObservation['note'] .= $text . "\n";
                 }
             }
+        }
+        else if($coding->getCode() == '2339-0') {
+            $valueQuantity = new FHIRQuantity($fhirResource->getValueQuantity());
+            $text = "Glucose in Blood(".$coding->getCode()."): " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
+            $openemrObservation['note'] .= $text . "\n";
         }
         if (isset($openemrObservation['date'])) {
             $openemrObservation['date'] = date('Y-m-d H:i:s', strtotime($fhirResource->getEffectiveDateTime()));
