@@ -129,7 +129,7 @@ class CustomFhirObservationService extends FhirObservationVitalsService
                 }
             }
         }
-        else if($coding->getCode() == '2339-0') {
+        else if($coding->getCode() == '14743-9' || $coding->getCode() == '41653-7') {
             $valueQuantity = new FHIRQuantity($fhirResource->getValueQuantity());
             $text = "Glucose in Blood(".$coding->getCode()."): " . $valueQuantity->getValue(). " " . $valueQuantity->getUnit()."\n";
             $openemrObservation['note'] .= $text . "\n";
