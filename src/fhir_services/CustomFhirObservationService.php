@@ -139,6 +139,10 @@ class CustomFhirObservationService extends FhirObservationVitalsService
         }
         return $openemrObservation;
     }
+    /**
+     * Creates a home-health encounter and stores the merged vitals in it.
+     * @return array{0: string|null, 1: string|null, 2: int} Encounter uuid, vitals uuid and form_encounter.encounter.
+     */
     public function createEncounterAndInsertObservation(string $pid, string $puuid, array $data, $authUser, $authProvider) : array{
         // create encounter
         $data['user'] = $authUser;
@@ -180,7 +184,7 @@ class CustomFhirObservationService extends FhirObservationVitalsService
         if (!empty($vitalResult)) {
             $vitalUUID = $vitalResult['uuid'];
         }
-        return [$encounterUUID, $vitalUUID];
+        return [$encounterUUID, $vitalUUID, $encounter];
     }
 
     public function createBundleResponse(string $encounterUUID, string $vitalUUID) : FHIRBundle {

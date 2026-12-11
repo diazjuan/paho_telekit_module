@@ -40,6 +40,9 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\OEGlobalsBag;
 use Psr\Log\LoggerInterface;
 use OpenEMR\FHIR\Config\ServerConfig;
+use OpenEMR\Modules\ModulePC303\Ecg\EcgBundleReader;
+use OpenEMR\Modules\ModulePC303\Ecg\EcgReportService;
+use OpenEMR\Modules\ModulePC303\Ecg\TransactionResponseBuilder;
 
 class PC303Controller
 {
@@ -179,10 +182,64 @@ class PC303Controller
      */
     public function processBundle(HttpRestRequest $request, $puuidBind = null)
     {
+        $this->authorizeRequest($request);
+        $bundle = json_decode((string)$request->getContent(), true);
+        if (!is_array($bundle) || !is_array($bundle['entry'] ?? null) || $bundle['entry'] === []) {
+            return $this->outcomeResponse(400, 'The request body is not a FHIR Bundle with entries.');
+        }
+        $entries = array_values($bundle['entry']);
+        try {
+            $studies = (new EcgBundleReader())->read($bundle);
+        } catch (\InvalidArgumentException $e) {
+            return $this->outcomeResponse(400, $e->getMessage());
+        }
+        $patientRef = $this->firstPatientReference($entries);
+        $patient = $this->findPatient($patientRef);
+        if ($patient === null) {
+            return $this->outcomeResponse(400, 'Patient not found for reference ' . $patientRef . '.');
+        }
+        foreach ($studies as $study) {
+            if ($study->patientRef !== $patientRef) {
+                return $this->outcomeResponse(400, 'ECG report ' . $study->reportId . ' is for another patient.');
+            }
+        }
+        $session = $request->getSession();
+        $UUIDS = $this->customFhirObservationService->createEncounterAndInsertObservation(
+            (string)$patient['pid'],
+            (string)$patient['uuid'],
+            $this->vitalsFromEntries($entries),
+            $session->get('authUser'),
+            $session->get('authProvider')
+        );
+        try {
+            $ecgFiled = (new EcgReportService())->fileAll(
+                $studies,
+                (int)$patient['pid'],
+                trim(($patient['fname'] ?? '') . ' ' . ($patient['lname'] ?? '')),
+                (string)($patient['pubpid'] ?? ''),
+                (int)$UUIDS[2],
+                (int)($session->get('authUserID') ?? 0)
+            );
+        } catch (\Throwable $e) {
+            $this->logger->error('PC303 ECG documents not filed', ['exception' => $e->getMessage()]);
+            return $this->outcomeResponse(500, 'ECG documents could not be filed: ' . $e->getMessage());
+        }
+        $body = (new TransactionResponseBuilder())->build($entries, (string)$UUIDS[1], $ecgFiled);
+        $response = RestControllerHelper::responseHandler($body, null, 200);
+        $response->headers->set('Content-type', 'application/fhir+json');
+        return $response;
+    }
+
+    /**
+     * Checks the bearer token and loads its scopes into the request.
+     * @throws AccessDeniedException When the token is missing, invalid or lacks a PC303 scope.
+     */
+    private function authorizeRequest(HttpRestRequest $request): void
+    {
         $serverConfig = new ServerConfig();
         $strategy = new BearerTokenAuthorizationStrategy(new OEGlobalsBag(), EventAuditLogger::getInstance(), $this->logger);
         $strategy->setPublicKey($serverConfig->getPublicRestKey());
-        if(!$strategy->authorizeRequest($request)){
+        if (!$strategy->authorizeRequest($request)) {
             throw new AccessDeniedException('patient', 'demo', 'Access token is missing or invalid.');
         }
         $keyConfig = new OAuth2KeyConfig();
@@ -197,47 +254,63 @@ class PC303Controller
             $scopes[$i] = ScopeEntity::createFromString($scopes[$i]);
         }
         $scopeValidatorFactory = new ScopeValidatorFactory();
-        $scopes_array = $scopeValidatorFactory->buildScopeValidatorArray($scopes);
-        $request->setAccessTokenScopeValidationArray($scopes_array);
-
-
+        $request->setAccessTokenScopeValidationArray($scopeValidatorFactory->buildScopeValidatorArray($scopes));
         $this->validateRequestScopes($request);
+    }
 
-        $bundle = new FHIRBundle(json_decode($request->getContent(), true));
-        $bundleEntries = $bundle->getEntry();
-        $openemrObservation = [];
-        foreach ($bundleEntries as $entry) {
-            $entryObject = new FHIRBundleEntry($entry);
-            if (!isset($entryObject->resource['resourceType'])) {
-                continue;
-            }
-            if ($entryObject->resource['resourceType'] == 'Device') {
-                $device = new FHIRDevice($entryObject->resource);
-                $openemrDevice = $this->customFhirDeviceService->parseFhirResource($device);
-                //$this->customFhirDeviceService->saveDevice($device);
-                //print_r($openemrDevice);
-            } else if ($entryObject->resource['resourceType'] == 'Observation') {
-                $observation = new FHIRObservation($entryObject->resource);
-                $openemrObservation = $this->customFhirObservationService->addObservationData($observation, $openemrObservation);
+    /** subject.reference of the first entry that has one, '' when none does. */
+    private function firstPatientReference(array $entries): string
+    {
+        foreach ($entries as $entry) {
+            $reference = (string)($entry['resource']['subject']['reference'] ?? '');
+            if (str_starts_with($reference, 'Patient/')) {
+                return $reference;
             }
         }
-        $entryObject = new FHIRBundleEntry($bundleEntries[1]);
-        $firstObservation = new FHIRObservation($entryObject->resource);
-        $patientReference = new FHIRReference($firstObservation->getSubject());
-        $pubid = preg_split("/\//", (string)$patientReference->getReference())[1];
-        //$patientRecord = $this->patientService->getOne($puuid);
-        $patientRecord = $this->patientService->search(['pubpid' => $pubid]);
-        $pid = $patientRecord->getData()[0]['id'];
-        $puuid = $patientRecord->getData()[0]['uuid'];
-        $session = $request->getSession();
-        $session->get('authUser');
-        $authUser = $session->get('authUser');
-        $authProvider = $session->get('authProvider');
-        $UUIDS = $this->customFhirObservationService->createEncounterAndInsertObservation($pid, $puuid, $openemrObservation, $authUser, $authProvider);
-        $bundleResponse = $this->customFhirObservationService->createBundleResponse($UUIDS[0], $UUIDS[1]);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleResponse, null, 200);
-        $searchResponseBody->headers->set('Content-type', "application/fhir+json");
-        return $searchResponseBody;
+        return '';
+    }
+
+    /**
+     * The app sends Patient/<id> with the id the user picked, which this module
+     * matches to patient_data.pubpid.
+     * @return array|null patient_data row (pid, uuid, pubpid, fname, lname), or null when not found.
+     *         Callers use pid: the row's id is patient_data.id, a different number.
+     */
+    private function findPatient(string $patientRef): ?array
+    {
+        $pubpid = substr($patientRef, strlen('Patient/'));
+        if (!str_starts_with($patientRef, 'Patient/') || $pubpid === '') {
+            return null;
+        }
+        $result = $this->patientService->search(['pubpid' => $pubpid]);
+        $row = $result->getData()[0] ?? null;
+        return is_array($row) && !empty($row['pid']) ? $row : null;
+    }
+
+    /** Vital-sign values of every Observation entry, merged into one OpenEMR vitals record. */
+    private function vitalsFromEntries(array $entries): array
+    {
+        $openemrObservation = [];
+        foreach ($entries as $entry) {
+            if (($entry['resource']['resourceType'] ?? '') !== 'Observation') {
+                continue;
+            }
+            $observation = new FHIRObservation($entry['resource']);
+            $openemrObservation = $this->customFhirObservationService->addObservationData($observation, $openemrObservation);
+        }
+        return $openemrObservation;
+    }
+
+    /** FHIR OperationOutcome response with one error issue. */
+    private function outcomeResponse(int $status, string $message)
+    {
+        $body = [
+            'resourceType' => 'OperationOutcome',
+            'issue' => [['severity' => 'error', 'code' => $status >= 500 ? 'exception' : 'invalid', 'diagnostics' => $message]],
+        ];
+        $response = RestControllerHelper::responseHandler($body, null, $status);
+        $response->headers->set('Content-type', 'application/fhir+json');
+        return $response;
     }
 
     private function validateRequestScopes(HttpRestRequest $request): void
